@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Психологиялық Алғашқы Көмек — Ойын</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=Noto+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #070d1a;
+  --surface: #0f1929;
+  --card: #152236;
+  --border: #1e3050;
+  --accent: #38bdf8;
+  --accent2: #f472b6;
+  --accent3: #34d399;
+  --warn: #fb923c;
+  --text: #e2e8f0;
+  --muted: #4a6080;
+  --correct: #22c55e;
+  --wrong: #ef4444;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+font-family: ‘Noto Sans’, sans-serif;
+background: var(--bg);
+color: var(--text);
+min-height: 100vh;
+overflow-x: hidden;
+}
+
+/* BG */
+body::before {
+content:’’;
+position:fixed; inset:0; pointer-events:none; z-index:0;
+background:
+radial-gradient(ellipse 55% 45% at 15% 15%, rgba(56,189,248,.07) 0%, transparent 65%),
+radial-gradient(ellipse 50% 50% at 85% 85%, rgba(244,114,182,.05) 0%, transparent 65%),
+radial-gradient(ellipse 40% 60% at 50% 50%, rgba(52,211,153,.03) 0%, transparent 70%);
+}
+
+/* SCREENS */
+.screen { display:none; position:relative; z-index:1; animation: fadeUp .35s ease; }
+.screen.active { display:flex; flex-direction:column; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+@keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05)} }
+@keyframes shimmer { 0%{background-position:-200% center} 100%{background-position:200% center} }
+@keyframes spin { to{transform:rotate(360deg)} }
+@keyframes pop { 0%{transform:scale(.8);opacity:0} 70%{transform:scale(1.08)} 100%{transform:scale(1);opacity:1} }
+
+/* ===== REGISTRATION ===== */
+#register {
+min-height:100vh;
+align-items:center;
+justify-content:center;
+padding:2rem;
+text-align:center;
+}
+
+.logo {
+width:86px; height:86px; border-radius:50%;
+background: linear-gradient(135deg,var(--accent),var(--accent2));
+display:flex; align-items:center; justify-content:center;
+font-size:2.4rem; margin:0 auto 1.4rem;
+box-shadow: 0 0 50px rgba(56,189,248,.35);
+animation: pulse 3s infinite;
+}
+
+.game-title {
+font-family:‘Unbounded’,sans-serif;
+font-size:clamp(1.3rem,4vw,2.2rem);
+font-weight:900; line-height:1.2;
+background: linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3));
+background-size:200%;
+-webkit-background-clip:text; -webkit-text-fill-color:transparent;
+animation: shimmer 4s linear infinite;
+margin-bottom:.5rem;
+}
+
+.game-sub { color:var(--muted); font-size:.88rem; margin-bottom:2rem; max-width:420px; }
+
+.reg-card {
+background:var(--card);
+border:2px solid var(--border);
+border-radius:22px;
+padding:2rem;
+max-width:440px; width:100%;
+margin-bottom:1.4rem;
+}
+
+.reg-card h2 {
+font-family:‘Unbounded’,sans-serif;
+font-size:.9rem; font-weight:700;
+color:var(--accent3);
+margin-bottom:1.4rem;
+}
+
+.field-group { display:flex; flex-direction:column; gap:.5rem; margin-bottom:1rem; }
+.field-group label { font-size:.8rem; color:var(--muted); font-weight:600; text-align:left; }
+
+.field-input {
+background:var(--surface);
+border:2px solid var(--border);
+border-radius:12px;
+padding:.85rem 1.1rem;
+color:var(--text);
+font-family:‘Noto Sans’,sans-serif;
+font-size:.92rem;
+outline:none;
+transition:border-color .2s;
+width:100%;
+}
+.field-input:focus { border-color:var(--accent); }
+.field-input::placeholder { color:var(--muted); }
+
+.btn-primary {
+background:linear-gradient(135deg,var(--accent),#0ea5e9);
+color:#050d1a;
+font-family:‘Unbounded’,sans-serif;
+font-weight:700; font-size:.88rem;
+border:none; border-radius:50px;
+padding:.9rem 2.5rem;
+cursor:pointer;
+transition:all .2s;
+box-shadow:0 4px 22px rgba(56,189,248,.3);
+width:100%;
+}
+.btn-primary:hover { transform:translateY(-2px); box-shadow:0 8px 32px rgba(56,189,248,.45); }
+.btn-primary:disabled { opacity:.35; cursor:not-allowed; transform:none; }
+
+.err-msg { font-size:.8rem; color:var(--wrong); margin-top:.4rem; display:none; }
+
+/* ===== GAME ===== */
+#game {
+min-height:100vh;
+padding:1rem;
+max-width:680px;
+margin:0 auto;
+}
+
+.game-header {
+display:flex; align-items:center; justify-content:space-between;
+background:var(--card); border:1px solid var(--border);
+border-radius:14px; padding:.7rem 1rem;
+margin-bottom:1.1rem; gap:.8rem;
+}
+
+.player-tag {
+font-size:.78rem; color:var(--accent2);
+font-family:‘Unbounded’,sans-serif;
+font-weight:700; white-space:nowrap;
+overflow:hidden; text-overflow:ellipsis; max-width:110px;
+}
+
+.prog-wrap { flex:1; }
+.prog-bar { background:var(--border); border-radius:99px; height:6px; overflow:hidden; }
+.prog-fill {
+height:100%;
+background:linear-gradient(90deg,var(--accent),var(--accent3));
+border-radius:99px;
+transition:width .4s ease;
+}
+.q-label { font-size:.72rem; color:var(--muted); margin-bottom:.25rem; }
+
+.score-tag {
+font-family:‘Unbounded’,sans-serif;
+font-size:.82rem; color:var(--accent3);
+white-space:nowrap;
+}
+
+/* question card */
+.q-card {
+background:var(--card); border:2px solid var(--border);
+border-radius:20px; padding:1.5rem; margin-bottom:1rem;
+}
+
+.q-num {
+display:inline-block;
+font-family:‘Unbounded’,sans-serif;
+font-size:.7rem; font-weight:700;
+background:rgba(56,189,248,.12); color:var(-accent);
+border:1px solid rgba(56,189,248,.25);
+border-radius:999px; padding:.2rem .8rem;
+margin-bottom:.9rem;
+}
+
+.q-text { font-size:.98rem; line-height:1.65; }
+
+/* options */
+.options { display:flex; flex-direction:column; gap:.65rem; margin-bottom:.9rem; }
+
+.opt {
+background:var(--surface); border:2px solid var(--border);
+border-radius:14px; padding:.95rem 1.1rem;
+color:var(--text); font-family:‘Noto Sans’,sans-serif;
+font-size:.88rem; text-align:left; cursor:pointer;
+transition:all .2s; line-height:1.45;
+display:flex; align-items:flex-start; gap:.7rem;
+}
+.opt:hover:not(:disabled) {
+border-color:var(--accent);
+background:rgba(56,189,248,.06);
+transform:translateX(4px);
+}
+.opt.correct { border-color:var(--correct); background:rgba(34,197,94,.1); }
+.opt.wrong   { border-color:var(--wrong);   background:rgba(239,68,68,.08); }
+.opt:disabled { cursor:default; }
+
+.opt-letter {
+min-width:26px; height:26px; border-radius:6px;
+background:var(--border);
+display:flex; align-items:center; justify-content:center;
+font-size:.75rem; font-weight:700;
+font-family:‘Unbounded’,sans-serif;
+flex-shrink:0; margin-top:1px;
+}
+
+/* feedback */
+.feedback {
+display:none; border-radius:14px;
+padding:1rem 1.2rem; margin-bottom:.9rem;
+font-size:.86rem; line-height:1.6;
+animation:fadeUp .3s ease;
+}
+.feedback.show { display:block; }
+.feedback.good { background:rgba(34,197,94,.1); border:1px solid var(--correct); }
+.feedback.bad  { background:rgba(239,68,68,.08); border:1px solid var(--wrong); }
+.fb-title { font-family:‘Unbounded’,sans-serif; font-size:.78rem; font-weight:700; margin-bottom:.35rem; }
+
+.btn-next {
+background:var(--card); border:2px solid var(--accent);
+color:var(--accent);
+font-family:‘Unbounded’,sans-serif; font-size:.82rem; font-weight:700;
+border-radius:50px; padding:.75rem 2rem;
+cursor:pointer; transition:all .2s; width:100%;
+}
+.btn-next:hover { background:var(--accent); color:#050d1a; }
+
+/* ===== RESULTS ===== */
+#results {
+min-height:100vh;
+align-items:center; justify-content:center;
+padding:2rem; text-align:center;
+}
+
+.trophy-icon { font-size:3.8rem; margin-bottom:.9rem; animation:pop .5s ease; }
+
+.score-ring {
+width:130px; height:130px; border-radius:50%;
+border:4px solid var(--accent3);
+display:flex; flex-direction:column;
+align-items:center; justify-content:center;
+margin:0 auto 1.3rem;
+box-shadow:0 0 40px rgba(52,211,153,.25);
+}
+.score-ring .big { font-family:‘Unbounded’,sans-serif; font-size:2rem; font-weight:900; color:var(--accent3); }
+.score-ring .small { font-size:.72rem; color:var(--muted); }
+
+.res-grade { font-family:‘Unbounded’,sans-serif; font-size:1rem; font-weight:900; margin-bottom:.45rem; }
+.res-desc  { color:var(--muted); font-size:.86rem; max-width:380px; margin:0 auto 1.4rem; }
+
+/* leaderboard */
+.lb-wrap {
+background:var(--card); border:2px solid var(--border);
+border-radius:20px; padding:1.4rem;
+max-width:480px; width:100%;
+margin-bottom:1.4rem;
+}
+
+.lb-title {
+font-family:‘Unbounded’,sans-serif; font-size:.82rem;
+color:var(--accent); margin-bottom:1rem;
+display:flex; align-items:center; gap:.5rem;
+}
+
+.lb-row {
+display:flex; align-items:center; gap:.8rem;
+padding:.6rem .8rem; border-radius:10px;
+margin-bottom:.4rem; transition:background .2s;
+font-size:.85rem;
+}
+.lb-row.me { background:rgba(56,189,248,.1); border:1px solid rgba(56,189,248,.25); }
+.lb-row:not(.me) { background:var(--surface); }
+
+.lb-rank {
+font-family:‘Unbounded’,sans-serif; font-size:.78rem;
+font-weight:700; min-width:26px; text-align:center;
+}
+.rank-1 { color:#fbbf24; }
+.rank-2 { color:#94a3b8; }
+.rank-3 { color:#b45309; }
+
+.lb-name { flex:1; font-weight:500; }
+.lb-score { font-family:‘Unbounded’,sans-serif; font-size:.8rem; color:var(--accent3); }
+.lb-bar-wrap { width:70px; }
+.lb-bar { height:5px; border-radius:99px; background:rgba(52,211,153,.2); overflow:hidden; }
+.lb-bar-fill { height:100%; background:var(--accent3); border-radius:99px; transition:width .6s ease; }
+
+.lb-empty { color:var(--muted); font-size:.83rem; text-align:center; padding:.5rem; }
+
+.btns-row { display:flex; gap:.8rem; max-width:480px; width:100%; }
+
+.btn-again {
+flex:1;
+background:linear-gradient(135deg,var(--accent2),#e879f9);
+color:#fff; font-family:‘Unbounded’,sans-serif;
+font-weight:700; font-size:.82rem;
+border:none; border-radius:50px;
+padding:.85rem 1rem; cursor:pointer;
+transition:all .2s; box-shadow:0 4px 20px rgba(244,114,182,.3);
+}
+.btn-again:hover { transform:translateY(-2px); }
+
+.btn-lb {
+flex:1;
+background:var(--card); border:2px solid var(--border);
+color:var(--text); font-family:‘Unbounded’,sans-serif;
+font-weight:700; font-size:.82rem;
+border-radius:50px; padding:.85rem 1rem;
+cursor:pointer; transition:all .2s;
+}
+.btn-lb:hover { border-color:var(--accent); color:var(--accent); }
+
+/* ===== FULL LEADERBOARD PAGE ===== */
+#leaderboard {
+min-height:100vh;
+align-items:center; justify-content:center;
+padding:2rem;
+}
+
+.lb-page {
+max-width:520px; width:100%;
+}
+
+.lb-page-title {
+font-family:‘Unbounded’,sans-serif; font-size:1.2rem;
+font-weight:900; color:var(--accent);
+margin-bottom:.3rem; text-align:center;
+}
+.lb-page-sub { color:var(--muted); font-size:.82rem; text-align:center; margin-bottom:1.5rem; }
+
+.lb-full-row {
+display:flex; align-items:center; gap:.8rem;
+background:var(--card); border:1px solid var(--border);
+border-radius:12px; padding:.8rem 1rem;
+margin-bottom:.5rem; font-size:.87rem;
+transition:all .2s;
+}
+.lb-full-row.me { border-color:var(--accent); background:rgba(56,189,248,.08); }
+.lb-full-row .medal { font-size:1.2rem; min-width:26px; text-align:center; }
+
+.lb-full-name { flex:1; font-weight:600; }
+.lb-full-pts {
+font-family:‘Unbounded’,sans-serif;
+font-size:.85rem; color:var(--accent3);
+}
+.lb-full-pct { font-size:.75rem; color:var(--muted); margin-top:.1rem; }
+
+.btn-back {
+background:var(--card); border:2px solid var(--border);
+color:var(--text); font-family:‘Unbounded’,sans-serif;
+font-weight:700; font-size:.82rem;
+border-radius:50px; padding:.8rem 2rem;
+cursor:pointer; transition:all .2s;
+margin-top:1.2rem; width:100%;
+}
+.btn-back:hover { border-color:var(--accent3); color:var(--accent3); }
+
+/* TIMER */
+.timer-row {
+display:flex; align-items:center; gap:.4rem;
+font-size:.78rem; color:var(--warn);
+font-family:‘Unbounded’,sans-serif;
+}
+.timer-dot { width:7px; height:7px; border-radius:50%; background:var(--warn); animation:pulse 1s infinite; }
+</style>
+
+</head>
+<body>
+
+<!-- ===== REGISTRATION ===== -->
+
+<div id="register" class="screen active">
+  <div class="logo">🧠</div>
+  <h1 class="game-title">Психологиялық<br>Алғашқы Көмек</h1>
+  <p class="game-sub">Төтенше жағдайларда психологиялық қолдау туралы білімдерін тексер</p>
+
+  <div class="reg-card">
+    <h2>👤 Тіркелу</h2>
+
+
+<div class="field-group">
+  <label>Аты-жөніңіз</label>
+  <input class="field-input" id="inputName" type="text" placeholder="Мысалы: Айгүл Нұрова" maxlength="40">
+</div>
+
+<div class="field-group">
+  <label>Тобыңыз / Мамандығыңыз <span style="color:var(--muted)">(міндетті емес)</span></label>
+  <input class="field-input" id="inputGroup" type="text" placeholder="Мысалы: Психология — 2 курс" maxlength="40">
+</div>
+
+<p class="err-msg" id="errMsg">⚠️ Аты-жөніңізді енгізіңіз</p>
+
+
+  </div>
+
+  <button class="btn-primary" id="regBtn" onclick="register()" style="max-width:440px;width:100%">
+    Ойынды бастау →
+  </button>
+</div>
+
+<!-- ===== GAME ===== -->
+
+<div id="game" class="screen">
+  <div class="game-header">
+    <span class="player-tag" id="playerTag">👤</span>
+    <div class="prog-wrap">
+      <div class="q-label" id="qLabel">1 / 15</div>
+      <div class="prog-bar"><div class="prog-fill" id="progFill" style="width:6.6%"></div></div>
+    </div>
+    <span class="score-tag" id="scoreTag">⭐ 0</span>
+  </div>
+
+  <div class="q-card">
+    <span class="q-num" id="qNum">Сұрақ 1</span>
+    <p class="q-text" id="qText"></p>
+  </div>
+
+  <div class="options" id="opts"></div>
+
+  <div class="feedback" id="fb">
+    <div class="fb-title" id="fbTitle"></div>
+    <div id="fbText"></div>
+  </div>
+
+<button class="btn-next" id="nextBtn" onclick="next()" style="display:none">Келесі →</button>
+
+</div>
+
+<!-- ===== RESULTS ===== -->
+
+<div id="results" class="screen">
+  <div class="trophy-icon" id="trophyIcon">🏆</div>
+  <div class="score-ring">
+    <span class="big" id="finalPts">0</span>
+    <span class="small">ұпай</span>
+  </div>
+  <div class="res-grade" id="resGrade"></div>
+  <p class="res-desc" id="resDesc"></p>
+
+  <!-- mini leaderboard -->
+
+  <div class="lb-wrap">
+    <div class="lb-title">🏅 Рейтинг кестесі</div>
+    <div id="miniLb"></div>
+  </div>
+
+  <div class="btns-row">
+    <button class="btn-again" onclick="playAgain()">🔄 Қайта ойнау</button>
+    <button class="btn-lb" onclick="showFullLb()">📊 Толық рейтинг</button>
+  </div>
+</div>
+
+<!-- ===== FULL LEADERBOARD ===== -->
+
+<div id="leaderboard" class="screen">
+  <div class="lb-page">
+    <div class="lb-page-title">🏆 Рейтинг кестесі</div>
+    <p class="lb-page-sub">Барлық қатысушылардың нәтижелері</p>
+    <div id="fullLbList"></div>
+    <button class="btn-back" onclick="show('results')">← Артқа</button>
+  </div>
+</div>
+
+<script>
+// ============ DATA ============
+const QUESTIONS = [
+  {
+    q: "Төтенше жағдай дегеніміз не?",
+    opts: [
+      "Адамдардың өміріне, денсаулығына немесе қоршаған ортаға қауіп төндіретін табиғи не техногендік апаттар мен күтпеген оқиғалар",
+      "Адамдардың өміріне қауіп төндіретін тек табиғи апаттар мен климаттық өзгерістер",
+      "Адамдардың денсаулығына зиян тигізетін техногендік апаттар мен өнеркәсіп аварийлары",
+      "Қоршаған ортаға қауіп төндіретін экологиялық катастрофалар мен улы заттардың таралуы"
+    ],
+    correct: 0,
+    explain: "Төтенше жағдай тек табиғи не тек техногендік апатпен шектелмейді — екеуін де, сонымен қатар күтпеген кез-келген оқиғаны қамтиды."
+  },
+  {
+    q: "Төтенше жағдайларда психологиялық көмектің мақсаты қандай?",
+    opts: [
+      "Адамның психикалық күйін тұрақтандыру, қорқыныш пен үрейді жою және толық психологиялық сауықтыру",
+      "Адамның психикалық күйін тұрақтандыру, қорқыныш пен күйзелісті азайту және эмоционалдық қолдау көрсету",
+      "Адамның психикалық күйін диагностикалау, күйзелісті емдеу және психиатриялық бақылауға алу",
+      "Адамның психикалық күйін бағалау, стрессті толығымен жою және тез арада қалыпқа келтіру"
+    ],
+    correct: 1,
+    explain: "Мақсат — толық жазу немесе диагностика емес, тұрақтандыру. «Азайту» мен «жою» — бөлек ұғым. Эмоционалдық қолдау — негізгі бағыт."
+  },
+  {
+    q: "Психологиялық алғашқы көмек дегеніміз не?",
+    opts: [
+      "Зардап шеккен адамға оқиғадан кейін кәсіби психолог көрсететін алғашқы психотерапиялық сеанс",
+      "Зардап шеккен адамға оқиғадан кейін дереу жүргізілетін алғашқы психологиялық диагностика",
+      "Зардап шеккен адамға оқиғадан кейін көрсетілетін алғашқы эмоционалдық және психологиялық қолдау",
+      "Зардап шеккен адамға апаттан бірнеше сағат өткен соң берілетін арнайы психологиялық нұсқаулық"
+    ],
+    correct: 2,
+    explain: "Психологиялық алғашқы көмек — кәсіби психолог болмаса да беруге болатын бастапқы қолдау. Терапия немесе диагностика емес."
+  },
+  {
+    q: "Төтенше жағдай кезінде адамдарда қандай психологиялық күйлер байқалады?",
+    opts: [
+      "Қорқыныш, үрей, шок, абыржу, күйзеліс және үмітсіздік сезімдері",
+      "Қорқыныш, ашу, шок, депрессия, агрессия және бас тарту сезімдері",
+      "Үрей, мазасыздық, шаршаушылық, ұйқысыздық және бейімделу бұзылыстары",
+      "Шок, дезориентация, амнезия, диссоциация және психоздық күйлер"
+    ],
+    correct: 0,
+    explain: "Дұрыс жауап: қорқыныш, үрей, шок, абыржу, күйзеліс, үмітсіздік. Агрессия немесе депрессия болуы мүмкін, бірақ бұлар негізгі тізімде жоқ."
+  },
+  {
+    q: "Шок жағдайындағы адамға қалай көмектесуге болады?",
+    opts: [
+      "Сабырлы сөйлеп, жылы орынға орналастырып, тыныштандырып, болған жайды бірге талқылау",
+      "Сабырлы сөйлеп, медициналық көмек шақырып, тыныштандырып, жанында ақпарат беру",
+      "Сабырлы сөйлеп, қауіпсіз жерге апарып, тыныштандырып, жанында қолдау көрсету",
+      "Сабырлы сөйлеп, дем алу жаттығуларын үйретіп, тыныштандырып, бірден терапия бастау"
+    ],
+    correct: 2,
+    explain: "Негізгі 4 қадам: сабырлы сөйлеу → қауіпсіз жерге апару → тыныштандыру → жанында болу. «Талқылау» немесе «терапия бастау» — шок кезінде орынсыз."
+  },
+  {
+    q: "Балаларға психологиялық көмек көрсетудің ерекшелігі қандай?",
+    opts: [
+      "Балалармен жұмсақ сөйлесіп, өздерін қауіпсіз сезіндіру және ата-анасымен бірге болуын қамтамасыз ету маңызды",
+      "Балалармен жұмсақ сөйлесіп, өздерін ерлікке баулу және психологтың жанында болуын қамтамасыз ету маңызды",
+      "Балалармен нақты сөйлесіп, болған оқиғаны дұрыс түсіндіру және мектепке тез оралуын қамтамасыз ету маңызды",
+      "Балалармен жұмсақ сөйлесіп, өздерін мықты сезіндіру және жолдастарымен бірге болуын қамтамасыз ету маңызды"
+    ],
+    correct: 0,
+    explain: "Балаларға ең маңыздысы: жұмсақтық + қауіпсіздік сезімі + ата-анасымен болу. «Ерлікке баулу» немесе «мықты сезіндіру» — дұрыс емес тәсіл."
+  },
+  {
+    q: "Төтенше жағдайда психологтың рөлі қандай?",
+    opts: [
+      "Психолог адамдардың эмоциялық жағдайын бақылап, күйзелісті толығымен жойып, психологиялық тұрақтылықты қалпына келтіруге көмектеседі",
+      "Психолог адамдардың эмоциялық жағдайын бақылап, күйзелісті азайтуға және психологиялық тұрақтылықты қалпына келтіруге көмектеседі",
+      "Психолог адамдардың эмоциялық жағдайын диагностикалап, ауытқуларды емдеп, психологиялық тұрақтылыққа жеткізеді",
+      "Психолог адамдардың эмоциялық жағдайын бақылап, күйзелісті басқарып, психологиялық терапия жүргізеді"
+    ],
+    correct: 1,
+    explain: "«Азайту» — дұрыс сөз, «жою» немесе «толығымен жою» — емес. Психолог диагностикалаушы немесе терапевт рөлінде емес, тұрақтандырушы рөлінде."
+  },
+  {
+    q: "Психологиялық көмек көрсетудің негізгі қағидалары қандай?",
+    opts: [
+      "Қауіпсіздік, белсенді тыңдау, сабыр сақтау, сенімді қарым-қатынас орнату және ашықтықты сақтау",
+      "Қауіпсіздік, жылдам нұсқаулар беру, сабыр сақтау, сенімді байланыс орнату және жариялылықты сақтау",
+      "Қауіпсіздік, қолдау көрсету, сабыр сақтау, сенімді қарым-қатынас орнату және құпиялылықты сақтау",
+      "Қауіпсіздік, эмпатия таныту, сабыр сақтау, ашық қарым-қатынас орнату және бейтараптықты сақтау"
+    ],
+    correct: 2,
+    explain: "Дәл тізім: Қауіпсіздік — Қолдау — Сабыр — Сенімді қарым-қатынас — Құпиялылық. «Ашықтық» немесе «жариялылық» — құпиялылыққа қарама-қайшы."
+  },
+  {
+    q: "Стресс дегеніміз не?",
+    opts: [
+      "Стресс – қиын немесе қауіпті жағдайларға ағзаның психологиялық және физиологиялық реакциясы",
+      "Стресс – күнделікті қиыншылықтарға адамның эмоциялық және мінез-құлықтық жауап беруі",
+      "Стресс – қауіпті жағдайларға ағзаның гормоналдық және нейрологиялық бейімделу механизмі",
+      "Стресс – ауыр жағдайларға адамның психикалық қорғаныс реакциясы және эмоциялық жауабы"
+    ],
+    correct: 0,
+    explain: "Дәл анықтама: «қиын немесе қауіпті жағдайларға» + «психологиялық және физиологиялық реакция». Тек «гормоналдық» немесе тек «эмоциялық» деп тарылтуға болмайды."
+  },
+  {
+    q: "Төтенше жағдайдан кейінгі посттравмалық стресс дегеніміз не?",
+    opts: [
+      "Апаттан кейін бірнеше аптадан кейін пайда болатын қорқыныш, мазасыздық және ұйқы бұзылыстары",
+      "Апаттан кейін ұзақ уақыт бойы қорқыныш, мазасыздық және жағымсыз естеліктердің сақталуы",
+      "Апаттан кейін қысқа мерзімде байқалатын қорқыныш, мазасыздық және психологиялық тұрақсыздық",
+      "Апаттан кейін созылмалы түрде дамитын депрессия, мазасыздық және әлеуметтік оқшаулану"
+    ],
+    correct: 1,
+    explain: "Дәл анықтама: «ұзақ уақыт бойы» + «қорқыныш, мазасыздық және жағымсыз естеліктер». «Депрессия» немесе «ұйқы бұзылысы» ПТСР-дің бөлігі болуы мүмкін, бірақ анықтамасы емес."
+  },
+  {
+    q: "Паника кезінде адамға қандай кеңес беріледі?",
+    opts: [
+      "Терең тыныс алу, сабыр сақтау, қауіпсіз жерге бару және маманның нұсқауын күту",
+      "Терең тыныс алу, сабыр сақтау, топтан бөлінбеу және қолда бар нұсқауларды орындау",
+      "Терең тыныс алу, сабыр сақтау, қауіпсіз жерге бару және нақты нұсқауларды орындау",
+      "Терең тыныс алу, сабыр сақтау, жақын адамдармен байланысу және ресми хабарландыруды күту"
+    ],
+    correct: 2,
+    explain: "Дәл нұсқау: терең тыныс → сабыр → қауіпсіз жер → нақты нұсқауды орында. «Маманды күту» немесе «хабарландыруды күту» — паника кезінде уақытты ысырап етеді."
+  },
+  {
+    q: "Психологиялық қолдаудың қоғам үшін маңызы қандай?",
+    opts: [
+      "Ол адамдардың психикалық денсаулығын жақсартып, төтенше жағдай кезіндегі шығынды азайтуға көмектеседі",
+      "Ол адамдардың психикалық денсаулығын сақтауға және төтенше жағдай салдарын жеңілдетуге көмектеседі",
+      "Ол адамдардың психикалық тұрақтылығын арттырып, төтенше жағдайға дайындығын қамтамасыз етеді",
+      "Ол адамдардың психикалық денсаулығын қалпына келтіріп, төтенше жағдай қайталанбауына ықпал етеді"
+    ],
+    correct: 1,
+    explain: "Дәл тіркес: «денсаулығын сақтауға» + «салдарын жеңілдетуге». «Жақсарту», «арттыру», «қалпына келтіру» — мазмұнды ауыстырады."
+  },
+  {
+    q: "Эмоционалдық қолдау дегеніміз не?",
+    opts: [
+      "Адамды тыңдау, оның мәселесін шешу жолын табу және практикалық кеңес беру",
+      "Адамды тыңдау, түсіну және моральдық жағынан демеу көрсету",
+      "Адамды тыңдау, жағдайын бағалау және психологиялық емдеу жоспарын құру",
+      "Адамды тыңдау, түсіну және болашаққа арналған нақты жоспар жасауға көмектесу"
+    ],
+    correct: 1,
+    explain: "Эмоционалдық қолдау = тыңдау + түсіну + моральдық демеу. «Мәселені шешу», «бағалау» немесе «жоспар жасау» — бұл басқа, практикалық қолдау."
+  },
+  {
+    q: "Төтенше жағдайдан кейін адамдарға не үшін реабилитация қажет?",
+    opts: [
+      "Қалыпты өмірге бейімделу, жұмыс қабілетін қалпына келтіру және әлеуметтік байланыстарды жаңарту үшін",
+      "Қалыпты өмірге бейімделу және психологиялық жарақаттың салдарын азайту үшін",
+      "Психологиялық жарақатты толығымен жазу және алдыңғы өмір деңгейіне қайта оралу үшін",
+      "Қалыпты өмірге бейімделу, психологиялық тұрақтылықты арттыру және болашақ апаттарға дайындалу үшін"
+    ],
+    correct: 1,
+    explain: "Дәл тіркес: «бейімделу» + «психологиялық жарақат салдарын азайту». «Толығымен жазу» — реалистік емес, «жұмыс қабілеті» немесе «болашаққа дайындалу» — реабилитацияның анықтамасы емес."
+  },
+  {
+    q: "Психологиялық көмек көрсетуде ең маңызды қасиет қандай?",
+    opts: [
+      "Кәсібилік — арнайы дайындықтан өткен, тиісті білімі бар маман болу",
+      "Белсенді тыңдау — адамның сөзін мұқият тыңдап, дұрыс сұрақтар қоя білу",
+      "Эмпатия — адамның жағдайын түсініп, жанашырлық таныта білу",
+      "Сабырлылық — кез-келген жағдайда тыныш және бейтарап бола алу"
+    ],
+    correct: 2,
+    explain: "Ең маңыздысы — эмпатия. Кәсібилік, белсенді тыңдау, сабырлылық та маңызды, бірақ жүрек — жанашырлықта."
+  }
+];
+
+const MAX_PTS = QUESTIONS.length * 10;
+
+// leaderboard stored in sessionStorage (same session = same computer, same tab group)
+function getLb() {
+  try { return JSON.parse(sessionStorage.getItem('psych_lb') || '[]'); } catch { return []; }
+}
+function saveLb(arr) {
+  try { sessionStorage.setItem('psych_lb', JSON.stringify(arr)); } catch {}
+}
+
+// state
+let player = { name:'', group:'' };
+let curQ = 0, score = 0, answered = false;
+
+// ============ REGISTRATION ============
+function register() {
+  const name = document.getElementById('inputName').value.trim();
+  const grp  = document.getElementById('inputGroup').value.trim();
+  const err  = document.getElementById('errMsg');
+
+  if (!name) { err.style.display='block'; return; }
+  err.style.display='none';
+
+  player = { name, group: grp };
+  curQ = 0; score = 0;
+  show('game');
+  renderQ();
+}
+
+// ============ SHOW SCREEN ============
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ============ RENDER QUESTION ============
+function renderQ() {
+  const q = QUESTIONS[curQ];
+  const letters = ['А','Ә','Б','В'];
+
+  document.getElementById('playerTag').textContent = '👤 ' + player.name;
+  document.getElementById('qLabel').textContent = `${curQ+1} / ${QUESTIONS.length}`;
+  document.getElementById('progFill').style.width = `${((curQ+1)/QUESTIONS.length)*100}%`;
+  document.getElementById('scoreTag').textContent = `⭐ ${score}`;
+  document.getElementById('qNum').textContent = `Сұрақ ${curQ+1}`;
+  document.getElementById('qText').textContent = q.q;
+
+  const container = document.getElementById('opts');
+  container.innerHTML = '';
+
+  q.opts.forEach((opt,i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.innerHTML = `<span class="opt-letter">${letters[i]}</span><span>${opt}</span>`;
+    btn.onclick = () => pick(i, btn);
+    container.appendChild(btn);
+  });
+
+  document.getElementById('fb').className = 'feedback';
+  document.getElementById('nextBtn').style.display = 'none';
+  answered = false;
+}
+
+// ============ PICK ANSWER ============
+function pick(idx, btn) {
+  if (answered) return;
+  answered = true;
+
+  const q = QUESTIONS[curQ];
+  const allBtns = document.querySelectorAll('.opt');
+  allBtns.forEach(b => b.disabled = true);
+
+  const isOk = idx === q.correct;
+  btn.classList.add(isOk ? 'correct' : 'wrong');
+  allBtns[q.correct].classList.add('correct');
+
+  if (isOk) score += 10;
+
+  const fb = document.getElementById('fb');
+  const fbT = document.getElementById('fbTitle');
+  const fbTxt = document.getElementById('fbText');
+
+  fb.className = 'feedback show ' + (isOk ? 'good' : 'bad');
+  fbT.textContent = isOk ? '✅ Дұрыс!' : '❌ Қате жауап';
+  fbT.style.color = isOk ? 'var(--correct)' : 'var(--wrong)';
+  fbTxt.textContent = q.explain;
+
+  const nb = document.getElementById('nextBtn');
+  nb.style.display = 'block';
+  nb.textContent = curQ < QUESTIONS.length - 1 ? 'Келесі сұрақ →' : 'Нәтижені көру →';
+}
+
+// ============ NEXT ============
+function next() {
+  curQ++;
+  if (curQ >= QUESTIONS.length) finish();
+  else renderQ();
+}
+
+// ============ FINISH ============
+function finish() {
+  // save to leaderboard
+  const lb = getLb();
+  const entry = {
+    name: player.name,
+    group: player.group,
+    score,
+    pct: Math.round((score / MAX_PTS) * 100),
+    time: Date.now()
+  };
+  lb.push(entry);
+  lb.sort((a,b) => b.score - a.score || a.time - b.time);
+  saveLb(lb);
+
+  // grade
+  const pct = entry.pct;
+  let trophy, grade, desc;
+  if (pct >= 90)      { trophy='🏆'; grade='🥇 Психология шебері';     desc='Керемет нәтиже! Білімің өте жоғары деңгейде.'; }
+  else if (pct >= 73) { trophy='🌟'; grade='🥈 Тәжірибелі маман';      desc='Жақсы! Негізгі қағидаларды меңгергенсіз.'; }
+  else if (pct >= 53) { trophy='📚'; grade='🥉 Дамушы маман';          desc='Орта деңгей. Тақырыпты тереңдетуге болады.'; }
+  else                { trophy='💪'; grade='📖 Оқушы';                  desc='Білімді жетілдіру қажет. Қайта оқып, жаттықтырыңыз!'; }
+
+  document.getElementById('trophyIcon').textContent = trophy;
+  document.getElementById('finalPts').textContent   = score;
+  document.getElementById('resGrade').textContent   = grade;
+  document.getElementById('resDesc').textContent    = desc;
+
+  renderMiniLb(entry);
+  show('results');
+}
+
+// ============ MINI LEADERBOARD ============
+function renderMiniLb(me) {
+  const lb = getLb().slice(0, 5);
+  const container = document.getElementById('miniLb');
+  container.innerHTML = '';
+
+  if (!lb.length) {
+    container.innerHTML = '<div class="lb-empty">Әзірге нәтиже жоқ</div>';
+    return;
+  }
+
+  lb.forEach((p, i) => {
+    const isMe = p.name === me.name && p.score === me.score && p.time === me.time;
+    const row = document.createElement('div');
+    row.className = 'lb-row' + (isMe ? ' me' : '');
+
+    const rankColors = ['rank-1','rank-2','rank-3'];
+    const rankClass = rankColors[i] || '';
+    const medals = ['🥇','🥈','🥉'];
+    const rankDisplay = i < 3 ? medals[i] : `${i+1}`;
+
+    row.innerHTML = `
+      <span class="lb-rank ${rankClass}">${rankDisplay}</span>
+      <span class="lb-name">${p.name}${p.group ? ' <span style="color:var(--muted);font-size:.75rem">· '+p.group+'</span>' : ''}${isMe ? ' <span style="color:var(--accent);font-size:.72rem">(сіз)</span>' : ''}</span>
+      <div class="lb-bar-wrap">
+        <div class="lb-bar"><div class="lb-bar-fill" style="width:${p.pct}%"></div></div>
+      </div>
+      <span class="lb-score">${p.score} ұп.</span>
+    `;
+    container.appendChild(row);
+  });
+}
+
+// ============ FULL LEADERBOARD ============
+function showFullLb() {
+  const lb = getLb();
+  const container = document.getElementById('fullLbList');
+  container.innerHTML = '';
+
+  const medals = ['🥇','🥈','🥉'];
+  const myEntry = lb.find(p => p.name === player.name);
+
+  if (!lb.length) {
+    container.innerHTML = '<div class="lb-empty" style="padding:2rem 0">Нәтиже жоқ</div>';
+  } else {
+    lb.forEach((p, i) => {
+      const isMe = myEntry && p.name === myEntry.name && p.score === myEntry.score && p.time === myEntry.time;
+      const row = document.createElement('div');
+      row.className = 'lb-full-row' + (isMe ? ' me' : '');
+      row.innerHTML = `
+        <div class="medal">${medals[i] || (i+1)}</div>
+        <div style="flex:1">
+          <div class="lb-full-name">${p.name}${isMe ? ' <span style="font-size:.72rem;color:var(--accent)">(сіз)</span>' : ''}</div>
+          ${p.group ? `<div style="font-size:.75rem;color:var(--muted)">${p.group}</div>` : ''}
+        </div>
+        <div>
+          <div class="lb-full-pts">${p.score} / ${MAX_PTS}</div>
+          <div class="lb-full-pct">${p.pct}%</div>
+        </div>
+      `;
+      container.appendChild(row);
+    });
+  }
+
+  show('leaderboard');
+}
+
+// ============ PLAY AGAIN ============
+function playAgain() {
+  player = { name:'', group:'' };
+  document.getElementById('inputName').value = '';
+  document.getElementById('inputGroup').value = '';
+  show('register');
+}
+
+// enter key on register
+document.getElementById('inputGroup').addEventListener('keydown', e => {
+  if (e.key === 'Enter') register();
+});
+document.getElementById('inputName').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('inputGroup').focus();
+});
+</script>
+
+</body>
+</html>
